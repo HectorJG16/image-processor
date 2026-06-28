@@ -1,12 +1,10 @@
 import { Worker, type Job as BullJob } from 'bullmq';
 import sharp from 'sharp';
-import path from 'path';
 import { makeStorage } from './storage';
+import { config } from './config';
 
-const connection = { host: '127.0.0.1', port: 6379 };
-const API_BASE = process.env.API_BASE ?? 'http://localhost:8080';
-const REPO_ROOT = path.resolve(__dirname, '../..');
-const API_DIR = path.join(REPO_ROOT, 'api');
+const connection = { host: config.redisHost, port: config.redisPort };
+const API_BASE = config.apiBase;
 
 type QueuePayload = { jobId: string };
 

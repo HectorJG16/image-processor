@@ -5,6 +5,12 @@ export const config = {
   redisHost: process.env.REDIS_HOST ?? '127.0.0.1',
   redisPort: Number(process.env.REDIS_PORT ?? 6379),
 
+  pgHost: process.env.PGHOST ?? process.env.POSTGRES_HOST ?? 'localhost',
+  pgPort: Number(process.env.PGPORT ?? process.env.POSTGRES_PORT ?? 5432),
+  pgUser: process.env.PGUSER ?? process.env.POSTGRES_USER ?? 'postgres',
+  pgPassword: process.env.PGPASSWORD ?? process.env.POSTGRES_PASSWORD ?? 'postgres',
+  pgDatabase: process.env.PGDATABASE ?? process.env.POSTGRES_DB ?? 'taskapp',
+
   storageDriver: process.env.STORAGE_DRIVER ?? 'local', // local|s3|gcs
   localStorageRoot: process.env.LOCAL_STORAGE_ROOT ?? path.resolve(__dirname, '../../api'),
 };

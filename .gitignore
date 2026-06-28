@@ -71,6 +71,7 @@ typings/
 # dotenv environment variables file
 .env
 .env.*
+!.env.example
 .env.local
 .env.*.local
 .env.development
@@ -113,6 +114,7 @@ dist
 # Windows
 desktop.ini
 ngrok.yml
+*:Zone.Identifier
 
 .idea
 
@@ -128,9 +130,14 @@ out/
 Thumbs.db
 
 *.sql
+!infra/init.sql
 *.dump
 *.backup
 postgres-data/
+
+# Local image storage (runtime; default LOCAL_STORAGE_ROOT is api/)
+api/uploads/
+api/outputs/
 
 *.pem
 *.key

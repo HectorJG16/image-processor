@@ -15,11 +15,11 @@ import { Pool } from 'pg';
 const upload = multer({ storage: multer.memoryStorage() });
 
 const pool = new Pool({
-  host: 'localhost',
-  port: 5432,
-  user: 'postgres',
-  password: 'postgres',
-  database: 'taskapp',
+  host: config.pgHost,
+  port: config.pgPort,
+  user: config.pgUser,
+  password: config.pgPassword,
+  database: config.pgDatabase,
 });
 
 export const app = express();

@@ -1,7 +1,7 @@
 import path from 'path';
 
 export const config = {
-  redisHost: process.env.REDIS_HOST ?? 'localhost',
+  redisHost: process.env.REDIS_HOST ?? '127.0.0.1',
   redisPort: Number(process.env.REDIS_PORT ?? 6379),
   apiBase: process.env.API_BASE ?? 'http://localhost:8080',
 
