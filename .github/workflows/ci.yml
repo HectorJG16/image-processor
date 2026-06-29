@@ -54,6 +54,10 @@ jobs:
         working-directory: api
         run: npm ci
 
+      - name: Instal worker dependencies
+        working-directory: worker
+        run: npm ci
+
       - name: Run API tests
         working-directory: api
         run: npm test -- --forceExit
