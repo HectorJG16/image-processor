@@ -8,7 +8,6 @@ export type JobStatus =
 export type JobParams = {
   width?: number;
   height?: number;
-  watermarkText?: string;
   forceFail?: boolean;
 };
 

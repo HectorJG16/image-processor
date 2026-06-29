@@ -6,12 +6,10 @@ export class LocalStorage implements Storage {
     constructor(private root: string) {}
 
     private fullPath(key: string) {
-        console.log('LocalStorage root:', JSON.stringify(this.root));
-        console.log('LocalStorage key:', JSON.stringify(key));
         return path.join(this.root, key);
     }
 
-    async put(key: string, data: Buffer) {
+    async put(key: string, data: Buffer, _contentType?: string) {
         const p = this.fullPath(key);
         await fs.mkdir(path.dirname(p), { recursive: true });
         await fs.writeFile(p, data);

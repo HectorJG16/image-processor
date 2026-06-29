@@ -38,9 +38,6 @@ export default function JobPage() {
   const params = useParams<{ jobId: string }>();
   const jobId = params.jobId;
 
-  //a console log check would go right after something is declared
-  console.log('jobId from route:', jobId);
-
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);
 

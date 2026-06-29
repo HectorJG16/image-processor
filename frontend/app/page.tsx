@@ -16,7 +16,6 @@ type Job = {
   params?: {
     width?: number;
     height?: number;
-    watermarkText?: string;
   };
   createdAt: string;
   updatedAt: string;
@@ -199,10 +198,6 @@ export default function Home() {
               >
                 {isSubmitting ? 'Submitting…' : 'Submit job'}
               </button>
-
-              <p className="text-sm text-zinc-500 dark:text-zinc-500">
-                Note: Watermark removal option is currently unavailable.
-              </p>
             </form>
           </div>
         </section>

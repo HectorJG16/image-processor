@@ -31,6 +31,17 @@ export const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get('/health', asyncHandler(async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    await jobsQueue.getJobCounts();
+    return res.json({ status: 'ok', postgres: 'ok', redis: 'ok' });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : 'Health check failed';
+    return res.status(503).json({ status: 'error', error: message });
+  }
+}));
+
 app.post('/jobs', upload.single('file'), asyncHandler(async (req, res) => {
   const id = randomUUID();
   const now = new Date().toISOString();
@@ -51,7 +62,7 @@ app.post('/jobs', upload.single('file'), asyncHandler(async (req, res) => {
     });
   }
 
-  const { width: widthStr, height: heightStr, watermarkText } = req.body ?? {};
+  const { width: widthStr, height: heightStr } = req.body ?? {};
 
   const MAX_DIM = 4096;
   const parseDim = (v: unknown, name: string) => {
@@ -88,9 +99,6 @@ app.post('/jobs', upload.single('file'), asyncHandler(async (req, res) => {
 
   if (width !== undefined) params.width = width;
   if (height !== undefined) params.height = height;
-  if (watermarkText !== undefined && watermarkText !== '') {
-    params.watermarkText = watermarkText;
-  }
 
   if (process.env.NODE_ENV === 'test' && forceFail) {
     params.forceFail = true;

@@ -1,3 +1,5 @@
+import type { ApiJobRecord } from './types';
+
 export function createApiClient(apiBase: string, internalApiSecret: string) {
   const internalHeaders = {
     'Content-Type': 'application/json',
@@ -17,12 +19,12 @@ export function createApiClient(apiBase: string, internalApiSecret: string) {
     return res.json();
   }
 
-  async function getJob(jobId: string) {
+  async function getJob(jobId: string): Promise<ApiJobRecord> {
     const res = await fetch(`${apiBase}/jobs/${jobId}`, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`API job fetch failed (${res.status})`);
     }
-    return res.json();
+    return res.json() as Promise<ApiJobRecord>;
   }
 
   return { patchInternal, getJob };
