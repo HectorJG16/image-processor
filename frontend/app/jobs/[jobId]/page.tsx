@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { getApiBase } from '../../../lib/api';
 
 type JobStatus = 'PENDING' | 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
@@ -15,8 +16,6 @@ type Job = {
   createdAt: string;
   updatedAt: string;
 };
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE;
 
 function statusToProgress(status: JobStatus): number {
   switch (status) {
@@ -49,7 +48,7 @@ export default function JobPage() {
     if (!jobId) return;
     try {
       setError(null);
-      const res = await fetch(`${API_BASE}/jobs/${jobId}`, { cache: 'no-store' });
+      const res = await fetch(`${getApiBase()}/jobs/${jobId}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to fetch job (${res.status})`);
       const data = (await res.json()) as Job;
       setJob(data);

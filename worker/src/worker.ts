@@ -2,9 +2,10 @@ import { Worker, type Job as BullJob } from 'bullmq';
 import sharp from 'sharp';
 import { makeStorage } from './storage';
 import { config } from './config';
+import { createApiClient } from './apiClient';
 
 const connection = { host: config.redisHost, port: config.redisPort };
-const API_BASE = config.apiBase;
+const api = createApiClient(config.apiBase, config.internalApiSecret);
 
 type QueuePayload = { jobId: string };
 
@@ -19,32 +20,25 @@ const w = new Worker(
     const attemptNumber = job.attemptsMade + 1;
 
     try {
-      // Tell API: running
-      await fetch(`${API_BASE}/internal/jobs/${jobId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'RUNNING', retryCount: job.attemptsMade }),
+      await api.patchInternal(jobId, {
+        status: 'RUNNING',
+        retryCount: job.attemptsMade,
       });
 
-      // Fetch job details from API (since worker doesn't share memory)
-      const res = await fetch(`${API_BASE}/jobs/${jobId}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`API job fetch failed (${res.status})`);
-      const jobRecord = await res.json();
+      const jobRecord = await api.getJob(jobId);
 
       console.log('Picked up job', jobId);
 
       const storage = makeStorage();
-      const inputKey = jobRecord.input_key as string;
+      const inputKey = jobRecord.inputKey as string;
       const outputKey = `outputs/${jobId}-output.png`;
 
-      // read bytes from storage
       const inputBuf = await storage.get(inputKey);
 
       if (jobRecord.params?.forceFail) {
         throw new Error('Forced failure for testing');
       }
 
-      // process in memory
       let img = sharp(inputBuf);
 
       img = img.resize(
@@ -52,33 +46,31 @@ const w = new Worker(
         jobRecord.params?.height ? Number(jobRecord.params.height) : undefined,
         { fit: 'inside' }
       );
-      
-      //output PNG
+
       const outputBuf = await img.png().toBuffer();
 
-      // write bytes to storage
       await storage.put(outputKey, outputBuf, 'image/png');
 
-      await fetch(`${API_BASE}/internal/jobs/${jobId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'COMPLETED', outputKey, error: null }),
+      await api.patchInternal(jobId, {
+        status: 'COMPLETED',
+        outputKey,
+        error: null,
       });
     } catch (err) {
-
       const msg = err instanceof Error ? err.message : 'Processing failed';
 
       const isLastAttempt = attemptNumber >= maxAttempts;
 
-      await fetch(`${API_BASE}/internal/jobs/${jobId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      try {
+        await api.patchInternal(jobId, {
           status: isLastAttempt ? 'FAILED' : 'QUEUED',
           retryCount: attemptNumber,
           error: msg,
-        }),
-      });
+        });
+      } catch (patchErr) {
+        console.error('Failed to update job status after error:', patchErr);
+      }
+
       throw err;
     }
   },

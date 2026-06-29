@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { downloadUrlForJob, getApiBase } from '../lib/api';
 
 type JobStatus = 'PENDING' | 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
@@ -20,10 +21,6 @@ type Job = {
   createdAt: string;
   updatedAt: string;
 };
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE;
-const downloadUrlForJob = (jobId: string) => `${API_BASE}/jobs/${jobId}/download`;
-
 
 function statusToProgress(status: JobStatus): number {
   switch (status) {
@@ -61,7 +58,7 @@ export default function Home() {
   async function fetchJobs() {
     try {
       setJobsError(null);
-      const res = await fetch(`${API_BASE}/jobs`, { cache: 'no-store' });
+      const res = await fetch(`${getApiBase()}/jobs`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to fetch jobs (${res.status})`);
       const data = (await res.json()) as Job[];
       setJobs(data);
@@ -108,7 +105,7 @@ export default function Home() {
       if (widthNum !== undefined) formData.append('width', String(widthNum));
       if (heightNum !== undefined) formData.append('height', String(heightNum));
       
-      const res = await fetch(`${API_BASE}/jobs`, {
+      const res = await fetch(`${getApiBase()}/jobs`, {
         method: 'POST',
         body: formData,
       });

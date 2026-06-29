@@ -2,11 +2,18 @@
 import { Worker, type Job as BullJob } from 'bullmq';
 import sharp from 'sharp';
 import path from 'path';
+import { createApiClient } from './apiClient';
 
 type QueuePayload = { jobId: string };
 
-export function createImageWorker(opts: { apiBase: string; connection: { host: string; port: number } }) {
+export function createImageWorker(opts: {
+  apiBase: string;
+  connection: { host: string; port: number };
+  internalApiSecret?: string;
+}) {
   const { apiBase, connection } = opts;
+  const internalApiSecret = opts.internalApiSecret ?? process.env.INTERNAL_API_SECRET ?? 'dev-internal-secret';
+  const api = createApiClient(apiBase, internalApiSecret);
 
   const REPO_ROOT = path.resolve(__dirname, '../..');
   const API_DIR = path.join(REPO_ROOT, 'api');
@@ -16,27 +23,19 @@ export function createImageWorker(opts: { apiBase: string; connection: { host: s
     async (job: BullJob<QueuePayload>) => {
       const { jobId } = job.data;
 
-      // Fetch job record
-      const res = await fetch(`${apiBase}/jobs/${jobId}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`API job fetch failed (${res.status})`);
-      const jobRecord = await res.json();
+      const jobRecord = await api.getJob(jobId);
 
-      await fetch(`${apiBase}/internal/jobs/${jobId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status: 'RUNNING',
-          retryCount: job.attemptsMade, // attemptsMade is 0 on first try
-          error: null,
-        }),
+      await api.patchInternal(jobId, {
+        status: 'RUNNING',
+        retryCount: job.attemptsMade,
+        error: null,
       });
 
-      const inputKey = jobRecord.input_key as string;
+      const inputKey = jobRecord.inputKey as string;
       const outputKey = `outputs/${jobId}-output.png`;
       const inputPath = path.join(API_DIR, inputKey);
       const outputPath = path.join(API_DIR, outputKey);
 
-      // Force fail for tests
       if (jobRecord.params?.forceFail) throw new Error('Forced failure for testing');
 
       await sharp(inputPath)
@@ -47,33 +46,32 @@ export function createImageWorker(opts: { apiBase: string; connection: { host: s
         )
         .toFile(outputPath);
 
-      await fetch(`${apiBase}/internal/jobs/${jobId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'COMPLETED', outputKey, error: null }),
+      await api.patchInternal(jobId, {
+        status: 'COMPLETED',
+        outputKey,
+        error: null,
       });
     },
     { connection },
   );
 
-  // update API when a job fails (including retries)
   worker.on('failed', async (job, err) => {
     if (!job) return;
 
     const attempts = job.opts.attempts ?? 1;
-    const retryCount = job.attemptsMade; // after a failure, this increments
+    const retryCount = job.attemptsMade;
     const willRetry = retryCount < attempts;
 
-    await fetch(`${apiBase}/internal/jobs/${job.data.jobId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        status: willRetry ? 'QUEUED' : 'FAILED', 
+    try {
+      await api.patchInternal(job.data.jobId, {
+        status: willRetry ? 'QUEUED' : 'FAILED',
         retryCount,
         error: err?.message ?? String(err),
-      }),
-    });
+      });
+    } catch (patchErr) {
+      console.error('Failed to update job status after failure:', patchErr);
+    }
   });
-  
+
   return worker;
 }

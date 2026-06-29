@@ -13,4 +13,7 @@ export const config = {
 
   storageDriver: process.env.STORAGE_DRIVER ?? 'local', // local|s3|gcs
   localStorageRoot: process.env.LOCAL_STORAGE_ROOT ?? path.resolve(__dirname, '../../api'),
+
+  maxUploadBytes: Number(process.env.MAX_UPLOAD_BYTES ?? 10 * 1024 * 1024),
+  internalApiSecret: process.env.INTERNAL_API_SECRET ?? 'dev-internal-secret',
 };
